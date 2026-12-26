@@ -50,6 +50,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 @media(min-width:760px){#up{left:auto;right:14px;bottom:66px;width:270px}}
 @media(prefers-reduced-motion:reduce){.pop,#up{animation-timing-function:steps(1)}}
 
+@media(max-width:385px){#who{font-size:21px;padding:4px 10px}}
 @media(orientation:portrait){#koro{left:112px;right:48px}}
 #koro .ko{gap:2px}#koro .ko i{width:11px;height:19px;background:rgba(255,246,220,.55)}
 .ko{display:inline-flex;gap:2px;vertical-align:middle;margin-left:4px}.ko i{width:9px;height:15px;background:rgba(42,26,31,.18);border:1px solid var(--ink)}
@@ -88,7 +89,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 </style>
 </head>
 <body>
-<div id="stage">
+<div id="stage" class="top">
 <canvas id="fx"></canvas>
 <div id="hud" hidden>
   <div id="koro">衣<span class="ko"></span></div>
@@ -100,15 +101,21 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 #title{position:absolute;inset:0;display:flex;justify-content:flex-end;gap:12px;padding:clamp(14px,4vw,44px)}
 #title h1{font-weight:400;font-size:clamp(58px,min(17vw,15vh),124px);line-height:1;color:var(--ink);-webkit-text-stroke:10px var(--paper);paint-order:stroke fill}
 #title .sub{font-size:clamp(17px,min(4.6vw,3.6vh),28px);line-height:1.3;background:var(--red);color:var(--paper);padding:14px 5px;align-self:flex-start;margin-top:10px}
-#title .go{position:absolute;left:0;right:0;bottom:76px;text-align:center;font-size:24px}
-#title .go p{display:inline-block;background:var(--red);color:var(--paper);padding:7px 14px 9px;line-height:1.3}#title .go b{display:block;font-weight:400;font-size:32px;letter-spacing:.06em}
-#title .go small{font-size:14px;display:block}
+#title .go{flex:1;display:flex;flex-direction:column;align-items:center;gap:12px;min-width:0}
+.maru{--d:clamp(128px,min(42vw,28vh),230px);width:var(--d);height:var(--d);border-radius:50%;background:var(--ink);color:var(--paper);border:4px solid var(--paper);outline:4px solid var(--ink);display:grid;place-items:center;font-size:calc(var(--d)*.155);line-height:1.35;margin-top:6px;animation:maru 1.6s ease-in-out infinite}
+@keyframes maru{50%{transform:scale(1.05)}}
+#inapp{background:var(--paper);border:3px solid var(--ink);padding:6px 10px;font-size:14px;line-height:1.45}
+@media(orientation:landscape){#title .go{position:absolute;left:0;right:0}.maru{--d:clamp(108px,25vh,210px)}}
+@media(prefers-reduced-motion:reduce){.maru{animation:none}}
+/* 表題だけ、指でなぞってスクロールできる（見た目は動かない）。Xのアプリは、これで下の枠が縮む */
+#stage.top{touch-action:pan-y}
+@media(pointer:coarse){html{height:auto;overflow-y:auto;scrollbar-width:none}html::-webkit-scrollbar{display:none}body{height:220vh;height:220lvh;overflow:visible}}
 </style>
 <div id="title">
+  <div class="go"><div class="maru"><span class="v">押して<br>まいられよ</span></div><p id="inapp" hidden>右の「︙」より<br>「ブラウザで開く」を押せば、<br>広々と遊べるでおじゃる</p></div>
   <p class="v sub">まりけるはいとをかしけり</p>
   <h1 class="v">蹴鞠物語</h1>
-  <div class="go"><p><small>この想ひ。姫に届けと　まりをける</small><b>押してまいれ</b></p></div>
-</div>
+  </div>
 <style>
 #over{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:rgba(42,26,31,.35);cursor:default}
 #over>div{background:var(--paper);border:4px solid var(--red);padding:18px 22px;text-align:center;width:min(420px,100%);max-height:100%;overflow:auto}
@@ -330,6 +337,7 @@ const S={mode:'title',round:0,rank:0,u:0,D:1,C:[],i:0,from:null,sc:1,off:0,just:
 let best=0;try{best=+localStorage.getItem('kemari2-best')||0}catch(e){}
 let koi=0;try{koi=+localStorage.getItem('kemari2-koi')||0}catch(e){} // 何人で成就したか（少ないほどよい）
 const V3=(x,y,z)=>new THREE.Vector3(x,y,z),PT={rf:[-.68,.42,.95],lf:[.68,.42,.95],rk:[-.68,1.52,.85],lk:[.68,1.52,.85],hit:[0,2.25,.35]};
+const camX=w=>cam.aspect<1?(w?2.1:-2.1):CX[w]; // カメラの左右の中心。縦画面では蹴る人が真ん中（姫は端からのぞく）
 const turnY=()=>3+.8*S.hat;
 const spot=(w,p)=>{const k=!w&&S.boss?1.5:1;return p=='turn'?V3(X[w],turnY()+(k>1?.7:0),.1):V3(X[w]+PT[p][0]*(k>1?1.25:1),PT[p][1]*k,PT[p][2]*k)};
 const lv=()=>S.boss?ROBES:S.robes; // 相手の強さ＝姫の衣の枚数
@@ -361,9 +369,9 @@ function dress(){const r=RANKS[S.rank];me.robe.color.setHex(r[3]);hige.forEach(m
   document.querySelectorAll('.ko').forEach(e=>e.replaceChildren(...KASANE.map((c,i)=>{const b=document.createElement('i');if(i<S.robes)b.style.background='#'+c.toString(16).padStart(6,'0');return b})))}
 function hud(court){$('hud').hidden=false;$('hud').className=court?'court':'';if(!court)$('say').hidden=$('cards').hidden=$('call').hidden=true}
 function clean(){for(const i of['title','over','say','talk','cards','call','big','black'])$(i).hidden=true;$('up')?.remove();$('pops').textContent=''}
-function setBoss(on){S.boss=on;rival.r.visible=!on;boss.r.visible=on;foe=MEN[0]=on?boss:rival;X[0]=on?-2.7:-2.1;CX[0]=on?-2:-1.7}
+function setBoss(on){S.boss=on;rival.r.visible=!on;boss.r.visible=on;foe=MEN[0]=on?boss:rival;X[0]=on&&cam.aspect>=1?-2.5:-2.1;CX[0]=on?-2:-1.7}
 function ask(on){clearTimeout(S.askT);$('home').className=on?'ask':'';$('home').textContent=on?'まこと戻らるるか？':'表題へ';if(on)S.askT=setTimeout(()=>ask(false),2500)}
-function toTitle(){ask(false);clean();$('hud').hidden=true;$('home').hidden=true;$('title').hidden=false;setBoss(false);
+function toTitle(){$('stage').className='top';ask(false);clean();$('hud').hidden=true;$('home').hidden=true;$('title').hidden=false;setBoss(false);
   petals(false);Object.assign(S,{loop:0,mode:'title',round:0,bout:0,rank:0,robes:0,ab:[0,0,0,0,0,0],rev:0,gifts:[],storm:0,shake:0,stop:0,won:0,u:0,h:-1,C:[],i:0,from:null,sc:1,pick:null,snap:1});
   Object.assign(me,{lean:0,spin:0,kick:0,yaw:0,reach:0,x:X[1],z:0,mx:X[1]});me.r.position.z=0;me.f.material[4]=FACES[0];Object.assign(foe,{lean:0,back:0,spin:0,kick:0,wob:0,yaw:0,x:X[0],z:0});foe.f.material[4]=FACES[0];
   hime.r.position.set(0,.7,HZ);Object.assign(hime,{walk:0,hop:0,yaw:0});hime.face(3);ball.visible=shadow.visible=true;dress();hime.set(5)}
@@ -372,8 +380,8 @@ function climb(){S.carry={rank:S.rank,ab:[...S.ab],round:S.round};S.mode='rise';
 const RISE=[[.3,()=>{S.shake=.7;sfx.boom()}],[1.5,()=>{foe.roar=1;foe.f.material[4]=FACES[6];S.shake=.5;serifu('まだ認めてはおらぬ。\n鞠聖になってまいれ','姫の父 上皇');sfx.clack()}],[5.4,()=>{foe.roar=0;loop2()}]];
 function loop2(){const c=S.carry;Object.assign(S,{loop:1,sei:0,round:c.round,rank:c.rank,ab:[...c.ab],rev:c.ab[1],bout:0,just:0,stop:0,cool:0,robes:0,gifts:[],used:[],hate:-1,storm:0,won:0});Object.assign(me,{lean:0,spin:0,kick:0});clean();petals(false);setBoss(false);hime.r.position.set(0,.7,HZ);Object.assign(hime,{walk:0,hop:0,yaw:0});hime.set(0);dress();newRound()}
 const retry=()=>S.redo==1?startBoss():S.redo==2?loop2():start();
-function start(){$('home').hidden=false;ask(false);S.won=0;S.loop=S.sei=0;petals(false);Object.assign(S,{round:0,bout:0,rank:0,just:0,stop:0,cool:0,robes:0,ab:[0,0,0,0,0,0],rev:0,gifts:[],used:[],hate:-1,storm:0});Object.assign(me,{lean:0,spin:0,kick:0});clean();setBoss(false);hime.r.position.set(0,.7,HZ);hime.set(0);dress();newRound()}
-function startBoss(){Object.assign(S,{stop:0,cool:0,storm:0,rev:S.rev0});Object.assign(me,{lean:0,spin:0,kick:0});clean();setBoss(true);hime.r.position.set(0,0,-1.4);dress();newRound();S.snap=1}
+function start(){$('stage').className='';$('home').hidden=false;ask(false);S.won=0;S.loop=S.sei=0;petals(false);Object.assign(S,{round:0,bout:0,rank:0,just:0,stop:0,cool:0,robes:0,ab:[0,0,0,0,0,0],rev:0,gifts:[],used:[],hate:-1,storm:0});Object.assign(me,{lean:0,spin:0,kick:0});clean();setBoss(false);hime.r.position.set(0,.7,HZ);hime.set(0);dress();newRound()}
+function startBoss(){Object.assign(S,{stop:0,cool:0,storm:0,rev:S.rev0});Object.assign(me,{lean:0,spin:0,kick:0});clean();setBoss(true);hime.r.position.set(0,0,-3);dress();newRound();S.snap=1}
 
 // ===== 歌合わせ（姫に歌を贈る） =====
 function fit(){ // 短冊を、画面の上からセリフ枠（と赤い札）のすぐ上まで伸ばす
@@ -453,7 +461,7 @@ function tap(x,y){
   me.f.material[4]=FACES[j?1:0];strike(me,c.pt);sfx.note(c.pt,1,j);flash(o.x,o.y,o.r,j?'#b3262e':'#fff6dc',j);pop(j?'をかし！':d<0?'とし':'おそし',j?'':'s',18,30);go(c);if(S.i>=S.C.length)nextBout(c.u)}
 const FX=[];function flash(x,y,r,col,big){FX.push({x,y,r,col,big,t:0})}
 function drawFx(dt){const g=$('fx').getContext('2d');g.clearRect(0,0,innerWidth,innerHeight);if(S.mode!='play')return;const c=S.C[S.i];
-  if(c&&c.who&&c.pt!='hit'){const q=c.u-S.u,L=c.who?Math.min(1,SHOW[Math.min(lv(),SHOW.length-1)]+EARLY*S.ab[0]):1;if(q<=L&&!$('talk').hidden)serifu('');if(q<=L&&Math.abs(cam.position.x-CX[c.who])<.9){const o=circle(c),k=Math.max(0,q/L),col=c.who?'#b3262e':'#2a1a1f';
+  if(c&&c.who&&c.pt!='hit'){const q=c.u-S.u,L=c.who?Math.min(1,SHOW[Math.min(lv(),SHOW.length-1)]+EARLY*S.ab[0]):1;if(q<=L&&!$('talk').hidden)serifu('');if(q<=L&&Math.abs(cam.position.x-camX(c.who))<.9){const o=circle(c),k=Math.max(0,q/L),col=c.who?'#b3262e':'#2a1a1f';
     g.lineWidth=5;g.fillStyle=c.who?'rgba(255,246,220,.55)':'rgba(255,246,220,.35)';g.strokeStyle='#fff6dc';g.beginPath();g.arc(o.x,o.y,o.r,0,7);g.fill();g.lineWidth=9;g.stroke();g.lineWidth=4;g.strokeStyle=col;g.stroke();
     g.beginPath();g.arc(o.x,o.y,o.r*(1+k*1.7),0,7);g.lineWidth=5;g.globalAlpha=1-k*.6;g.stroke();g.globalAlpha=1;
     if(c.pt=='turn'){g.fillStyle=col;g.font=`${Math.round(o.r*1.1)}px "Yuji Syuku",serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('回',o.x,o.y+1)}}}
@@ -497,6 +505,7 @@ function step(dt){
   {const H=hime,hp=H.r.position;H.hop=Math.max(0,H.hop-dt*.7);H.puff=Math.max(0,H.puff-dt*3);
     if(H.walk){const k=Math.min(1,(S.t-1.7)/3.2);hp.z=HZ+(0-HZ)*k;hp.x=-1.25*k;hp.y=hp.z>-3.3?Math.max(0,hp.y-dt*3):.7;const w=S.t*3.4;H.b.rotation.z=Math.sin(w*Math.PI/2)*.13;H.b.position.y=Math.abs(Math.cos(w*Math.PI/2))*.12;if(Math.floor(w/1)!=H.st){H.st=Math.floor(w);if(k<1&&H.st%2)sfx.step(),S.shake=Math.max(S.shake,.12)}}
     else{H.b.rotation.z=Math.sin(t*1.4)*.025;H.b.position.y=Math.abs(Math.sin(t*(2+(H.hop>0)*7)))*(.02+(H.hop>0)*.16)}
+    if(S.boss&&S.mode=='play')hp.x+=((cam.aspect<1&&!focus?.28:0)-hp.x)*Math.min(1,dt*8); // 縦画面で、上皇の袖のかげから顔を出す
     H.b.scale.set(1+H.puff*.12,1-H.puff*.05,1+H.puff*.12);
     const lk=S.mode=='court'?(S.res=='ng'&&S.pick!=null?-.9:.28):S.mode=='play'||S.mode=='title'?(focus?1:-1)*(S.boss?1.15:.78):S.mode=='fall'?.7:S.t>5&&S.mode=='finale'&&S.t<9||S.mode=='ending'?.35:0;
     // 腕：蹴る人の側をあげて応援、うれしいと両手をあげる、つーんは扇で顔をかくす、歩くと振る
@@ -511,7 +520,7 @@ function step(dt){
   P.forEach((p,i)=>{p.y-=p.v*dt*(1+S.storm*1.6);p.x+=Math.sin(t+p.a)*dt*(.5+S.storm*3);if(p.y<0){p.y=7.5;p.x=R()*16-8}O.position.set(p.x,p.y,p.z);O.rotation.set(t*2+p.a,t+p.a,p.a);O.scale.setScalar(i<70?1:S.stm||0);O.updateMatrix();pet.setMatrixAt(i,O.matrix)});pet.instanceMatrix.needsUpdate=true;S.stm=(S.stm||0)+(S.storm*1.25-(S.stm||0))*Math.min(1,dt*2);
   // カメラ
   let g;const crt=S.mode=='court'||S.mode=='finale'&&S.t<1.7;
-  if(play){const d=Math.max((turnY()+2.6+(S.boss?.8:0))/.768,3.9/(.768*asp)),cy=d*.384-Math.max(.95,80/innerHeight*d*.768);g=[CX[focus],cy+.5,d+.6,cy,0]}
+  if(play){const d=Math.max((turnY()+2.6+(S.boss?.8:0))/.768,3.9/(.768*asp)),cy=d*.384-Math.max(.95,80/innerHeight*d*.768);g=[camX(focus),cy+.5,d+.6,cy,0]}
   else if(crt)g=wide?[gx,1.85+.1*cd,HZ+cd,1.85,HZ]:[gx,2.95,HZ+cd,2.95,HZ];
   else{const d=Math.max(8.4,2.7/(.384*asp));g=[0,2.9,d,2.2,0]}
   const kr=S.snap?1:1-Math.exp(-dt*(play?9:crt?5:1.7));S.snap=0;S.g=S.g?S.g.map((v,i)=>v+(g[i]-v)*(play&&S.gm&&i?Math.max(kr,1-Math.exp(-dt*7)):kr)):g;S.gm=play;
@@ -529,8 +538,11 @@ let last=0,good=0;function loop(n){if(!window.__hold)requestAnimationFrame(loop)
 requestAnimationFrame(loop);window.kemari={toTitle,newRound,dress,hime,startBoss,finale,court,ending,choose,cam,lose:()=>gl.getContext().getExtension('WEBGL_lose_context').loseContext(),canvas:()=>gl?.domElement,S,step,tap,circle,draw:()=>{gl.render(scene,cam);drawFx(.016)}};
 
 // ===== 操作 =====
+// 表題では、なぞる（スクロール）と押す（開始）を分けるため、指を離した時に始める
+$('stage').addEventListener('click',e=>{if(S.mode!='title'||e.target.closest('button,#note'))return;initAudio();ac?.resume();start()});
+{const u=navigator.userAgent;if(/; wv\)|Twitter|FBAN|Instagram/.test(u)||/iPhone|iPad/.test(u)&&!/Safari\//.test(u))$('inapp').hidden=false} // アプリの中の窓で開いた人へ
 $('nbtn').onclick=()=>{tries=0;note('');makeGL()};
-$('stage').addEventListener('pointerdown',e=>{if(e.target.closest('button,#over,#note,#cards'))return;e.preventDefault();initAudio();ac?.resume();tap(e.clientX,e.clientY)});
+$('stage').addEventListener('pointerdown',e=>{if(e.target.closest('button,#over,#note,#cards')||S.mode=='title')return;e.preventDefault();initAudio();ac?.resume();tap(e.clientX,e.clientY)});
 addEventListener('keydown',e=>{if(e.code!='Space'||e.repeat||e.target.closest?.('button'))return;if(S.mode=='over'||S.mode=='title'){e.preventDefault();initAudio();ac?.resume();S.mode=='over'&&retry()}});
 $('again').onclick=()=>{$('again').blur();initAudio();ac?.resume();retry()};
 $('more').onclick=()=>{$('more').blur();initAudio();ac?.resume();climb()};
