@@ -42,7 +42,7 @@ button{font:inherit;color:inherit}
 .card,.slot{word-break:keep-all;overflow-wrap:anywhere}.card{position:relative;display:grid;place-items:center;text-align:center;background:var(--paper);color:var(--ink);border:0;border-bottom:.9cqh solid #cbb98f;border-radius:1cqh;font-size:clamp(13px,min(4.2cqh,1.85cqw),30px);line-height:1.12;padding:.4cqh;cursor:grab;touch-action:none;animation:in .28s steps(5) both}
 @keyframes in{from{transform:translateY(-3cqh) scale(.5);opacity:0}}
 .card.pick{background:rgba(255,220,92,.99);border-color:#c18a12}
-.card.fly{animation:fly .4s steps(7) both}@keyframes fly{from{transform:translate(-25cqw,-26cqh) scale(1.3)}}
+.card.long,.slot.long{font-size:clamp(10px,min(3.7cqh,1.7cqw),27px);letter-spacing:-.05em}.card.fly{animation:fly .4s steps(7) both}@keyframes fly{from{transform:translate(-25cqw,-26cqh) scale(1.3)}}
 .card.used,.card.no{visibility:hidden}.ear{display:grid;place-items:center;border:.35cqh dashed #5d86c6;border-radius:1cqh;color:#8fb2ea;font-size:clamp(13px,3.2cqh,22px)}
 .card i,.btn i{position:absolute;left:.5cqw;top:.4cqh;font-style:normal;line-height:1;font-size:clamp(11px,2.7cqh,19px);color:#8b7a5a}.btn{position:relative}.btn i{left:0;top:0;min-width:1.5em;padding:.25em .3em;background:rgba(23,17,15,.99);color:#fff8e2;border-radius:0 0 .5em 0;text-align:center}
 #keys{color:#cbbd9f}
@@ -81,6 +81,7 @@ button{font:inherit;color:inherit}
 #live{display:none;position:absolute;right:13%;top:3%;align-items:center;gap:.8cqw;background:rgba(23,17,15,.99);color:#fff;font-size:clamp(13px,4cqh,30px);line-height:1;padding:1cqh 1.2cqw}#live::before{content:"";width:.7em;height:.7em;background:#ff3b2a;animation:blink 1s steps(2) infinite}@keyframes blink{50%{opacity:.2}}
 #quit{display:none;position:absolute;left:2%;top:3%;font-size:clamp(13px,3.2cqh,24px);color:#fff8e2;text-shadow:0 2px 0 #000}.air #live{display:flex}.air #quit{display:block}
 .btn.rel i{position:static;background:none;padding:0;line-height:1;opacity:.85}
+#inx{position:fixed;left:0;right:0;top:0;z-index:20;background:#ffd23e;color:#17110f;font-size:14px;line-height:1.4;padding:7px 10px;text-align:center}#inx[hidden]{display:none}
 </style></head><body>
 <div id="app">
  <div id="stage"><canvas id="cv"></canvas>
@@ -97,6 +98,7 @@ button{font:inherit;color:inherit}
  <button id="stop" aria-label="一時停止" hidden>×</button>
  <div class="ov" id="pause" hidden><div class="in"><p id="ptx">一時停止中</p><div class="pair"><button class="go" id="resume">つづける</button><button class="go gray" id="home2">タイトルへ</button></div></div></div>
 </div>
+<div id="inx" hidden>Xのアプリの中では、画面が隠れて遊べません。<br>「︙」から<b>「ブラウザで開く」</b>をどうぞ！</div>
 <script>
 {
 // ===== 数字 =====
@@ -196,15 +198,17 @@ let rec=[],recOn=false;const R_=(...a)=>{if(recOn)rec.push([T,...a])};
 
 // ===== しゃべる =====
 const sp=[0,1].map(i=>({i,q:[],text:'',next:0,end:-9,busy:false}));
-function say(i,text,o={}){const s=sp[i];if(!s.busy)s.text='';s.q.push({text,n:0,...o});if(!s.busy){s.busy=true;s.next=T}SAY[i].classList.add('on')}
+function say(i,text,o={}){const s=sp[i];if(!s.busy){s.text='';SAY[i].style.fontSize=''}s.q.push({text,n:0,...o});if(!s.busy){s.busy=true;s.next=T}SAY[i].classList.add('on')}
 const piro=(i,slow,n)=>slow?beep(i?150:120,.05,.03):beep((i?620:430)+n*45,.045,.045);
 function speak(s){while(s.busy&&T>=s.next){const g=s.q[0];if(!g){s.busy=false;s.end=T;return}
-  if(g.n===0&&s.text&&!/[・…]$/.test(s.text)&&!g.held){g.held=true;s.next=T+.3;return}if(g.n===0&&g.held)s.text='';const ch=g.text[g.n++];if(ch===undefined){s.q.shift();continue}
+  if(g.n===0&&s.text&&!/[・…]$/.test(s.text)&&!g.held){g.held=true;s.next=T+.3;return}if(g.n===0&&g.held){s.text='';SAY[s.i].style.fontSize=''}const ch=g.text[g.n++];if(ch===undefined){s.q.shift();continue}
   const m=g.marks?.find(m=>m[0]===g.n-1);if(m)m[1]();
-  s.text+=ch;SAY[s.i].textContent=s.text;SAY[s.i].scrollTop=999;const slow=ch==='・'||ch==='…';R_('c',s.i,s.text,slow,g.n%3);
+  s.text+=ch;SAY[s.i].textContent=s.text;fitSay(SAY[s.i]);const slow=ch==='・'||ch==='…';R_('c',s.i,s.text,slow,g.n%3);
   piro(s.i,slow,g.n%3);
   s.next=T+(slow?(ch==='・'?DOT:.12):'、。'.includes(ch)?.2:CHAR)}}
-function hush(){R_('x',0);R_('x',1);for(const s of sp){s.q=[];s.busy=false;s.text='';SAY[s.i].classList.remove('on');SAY[s.i].textContent=''}}
+// 長いセリフは、枠に入るまで字を小さくする
+function fitSay(e){let z=parseFloat(getComputedStyle(e).fontSize);while(e.scrollHeight>e.clientHeight+1&&z>9){z*=.93;e.style.fontSize=z+'px'}e.scrollTop=999}
+function hush(){SAY.forEach(e=>e.style.fontSize='');R_('x',0);R_('x',1);for(const s of sp){s.q=[];s.busy=false;s.text='';SAY[s.i].classList.remove('on');SAY[s.i].textContent=''}}
 
 // ===== 札とページ =====
 // page[だれ][話題] = {hand:札6枚, slot:吹き出しに入れた札}。ti＝今の話題、view＝0:今の話題の札 1:次の話題の札（ツッコミのあと、自動で1になる）
@@ -216,8 +220,8 @@ function deal(){
  NETA.forEach((n,t)=>{six(t);for(let k=0;k<3;k++)page[1][t].hand[k]=draw(1,t,k?'r':'f')})}
 // ボケの6枚。kind='a'なら主語、'b'なら述語。そのうち2枚は、枠に余裕があれば「つなぎ」（〜と／〜ながら）
 function six(t,keep){const P=page[0][t],p=pool[t][P.kind],n=P.slot.length,ties=P.kind==='a'?n===0:n<=1,used=new Set([...P.hand,...P.slot].filter(Boolean).map(q=>q.pick)),out=[];
- for(let m=0;m<p.length&&out.length<6;m++){const q=p.shift();p.push(q);if(!used.has(q.pick))out.push(q)}
- for(const q of p)if(out.length<6&&!out.includes(q))out.push(q);
+ for(let m=0;m<p.length&&out.length<6;m++){const q=p.shift();p.push(q);if(!used.has(q.pick)&&!(keep&&!keep.mod&&q.pick===keep.pick))out.push(q)}
+ for(const q of p)if(out.length<6&&!out.includes(q)&&q.pick!==keep?.pick)out.push(q);
  const tieAt=shuffle([0,1,2,3,4,5]).slice(0,2);P.hand=out.map((q,k)=>ties&&tieAt.includes(k)?{...q,w:q.type==='a'?q.pick+'と':q.tie,link:true}:{...q});
  if(ties&&P.kind==='a'){const m=pool[t].k.shift();pool[t].k.push(m);P.hand[tieAt[0]]={...m}} // つなぎ2枚のうち1枚は飾り
  if(keep&&!keep.mod&&P.kind==='a')P.hand[keep.from]={...pool[t].a.find(q=>q.pick===keep.pick)}}
@@ -226,14 +230,14 @@ function reSix(){const P=pg(0);P.kind=nextKind(P);six(ti+view[0]);drawSide(0)}
 function draw(i,t,type){const p=pool[t][type],used=new Set([...page[i][t].hand,...page[i][t].slot].filter(Boolean).map(q=>q.w));for(let n=0;n<p.length;n++){const q=p.shift();p.push(q);if(!used.has(q.w))return q}return p[0]}
 function drawDeck(i,k,fly){const cell=DECK[i].children[k],q=pg(i)?.hand[k],e=document.createElement('div');
  if(!q){e.className=i&&pg(i)&&can()?'ear':'card no';e.textContent=i?'（聞く）':''}
- else{e.className='card'+(q.type==='p'?' pick':'')+(fly?' fly':'');e.textContent=cut(q.w);if(fine)badge(e,KEYS[i].cards[k]);
+ else{e.className='card'+(q.type==='p'?' pick':'')+(fly?' fly':'');e.textContent=cut(q.w);if(q.w.length>8)e.classList.add('long');if(fine)badge(e,KEYS[i].cards[k]);
   e.addEventListener('pointerdown',ev=>grab(ev,i,k))}
  cell?cell.replaceWith(e):DECK[i].append(e)}
 function drawSide(i){for(let k=0;k<6;k++)drawDeck(i,k);drawBub(i);status();if(!i)H[0].querySelector('.shu b').textContent=pg(0)?.kind==='b'?'主語へ':'述語へ'}
 function drawAll(){drawSide(0);drawSide(1)}
 function drawBub(i){const b=BUB[i],P=pg(i);b.textContent='';icon(i);
  if(!i){const f=document.createElement('div');f.className='furi';f.textContent=phase==='title'||phase==='end'?'　':NETA[ti+view[0]]?.furi||'　';b.append(f)}
- for(const n of[0,1,2]){const e=document.createElement('div'),q=P?.slot[n];e.className='slot'+(q?' f':'');if(q)e.addEventListener('pointerdown',ev=>{ev.preventDefault();unput(i,n)});
+ for(const n of[0,1,2]){const e=document.createElement('div'),q=P?.slot[n];e.className='slot'+(q?' f':'')+(q?.w.length>8?' long':'');if(q)e.addEventListener('pointerdown',ev=>{ev.preventDefault();unput(i,n)});
   e.textContent=q?cut(q.w):!P?(phase==='title'||phase==='end'?'':i?(n?'':OCHI):(n?'':'')):P.slot.length||n?'':'・・・';if(!P&&i&&!n&&can())e.className='slot f';b.append(e)}}
 function put(i,k,at){const P=pg(i),q=P?.hand[k];if(!can()||!q)return;const s=P.slot;q.from=k;
  if(!i){if(at===undefined||s[at]===undefined)at=Math.min(s.length,2);s[at]=q;beep(760,.05,.04);noise(.05,3600,.2,.05);reSix();return}
@@ -333,7 +337,7 @@ const kusu=()=>{laugh(5,KUSU[1],.045);mirth=.4},warm=()=>{laugh(4,.8,.04);mirth=
 
 // ===== 進行 =====
 let waits=[];const until=f=>new Promise(r=>waits.push([f,r,run])),wait=s=>{const t=T+s;return until(()=>T>=t)};
-async function play(){++run;waits=[];hush();points=0;log=[];temp=TEMP;leave=9e9;ti=-1;view=[1,1];ended=true;reacted=true;bk=newBk();deal();$('#pt b').textContent='0';phase='intro';drawAll();H.forEach(h=>h.classList.add('wait'));
+async function play(){++run;waits=[];hush();points=0;log=[];temp=TEMP;leave=9e9;ti=-1;view=[1,1];ended=true;reacted=true;bk=newBk();deal();$('#pt b').textContent='0';phase='intro';$('#inx').hidden=true;drawAll();H.forEach(h=>h.classList.add('wait'));
  $('#title').hidden=$('#end').hidden=true;recOn=true;rec=[];recTemp=0;R_('j');enter();await wait(1.5);
  // 枕：しゃべっている間に、最初の話題を仕込める
  phase='makura';H.forEach(h=>h.classList.remove('wait'));drawAll();
@@ -374,15 +378,16 @@ function offAir(){phase='end';hush();app.classList.remove('air');fit();$('#end')
 app.addEventListener('pointerdown',()=>{if(phase==='onair'&&T-airT>.4)offAir()});
 $('#end').addEventListener('pointerdown',()=>$('#end').classList.add('skip')); // さわれば、発表の演出を飛ばす
 $('#air').onclick=()=>{audio();document.activeElement?.blur();onAir()};
-// スマホは全画面＋横向き固定。できないブラウザでは何もしない
-function wide(){if(fine||document.fullscreenElement)return;try{document.documentElement.requestFullscreen?.({navigationUI:'hide'})?.then(()=>screen.orientation?.lock?.('landscape'))?.catch(()=>{})}catch{}}
 // ===== 一時停止とタイトル =====
 let paused=false;
 function pause(on){if(on===paused||on&&!['intro','makura','open','outro'].includes(phase))return;paused=on;$('#pause').hidden=!on;drags.forEach(d=>d.g?.remove());drags.clear();on?ac?.suspend?.():ac?.resume?.();document.activeElement?.blur()}
-function home(){paused=false;ac?.resume?.();++run;waits=[];hush();recOn=false;phase='title';$('#pause').hidden=$('#end').hidden=true;$('#title').hidden=false;temp=TEMP;cold=-9;mirth=0;$('#re').className='';if(document.fullscreenElement)document.exitFullscreen?.()?.catch(()=>{});document.activeElement?.blur()}
+function home(){paused=false;ac?.resume?.();++run;waits=[];hush();recOn=false;phase='title';$('#pause').hidden=$('#end').hidden=true;$('#title').hidden=false;temp=TEMP;cold=-9;mirth=0;$('#re').className='';document.activeElement?.blur()}
 $('#stop').onclick=()=>pause(true);$('#resume').onclick=()=>pause(false);$('#home1').onclick=$('#home2').onclick=home;
 addEventListener('keydown',e=>{if(e.code!=='Escape'||e.repeat)return;if(phase==='onair')offAir();else pause(!paused)});
-$('#start').onclick=$('#again').onclick=()=>{audio();wide();document.activeElement?.blur();play()};
+$('#start').onclick=$('#again').onclick=()=>{audio();document.activeElement?.blur();play()};
+// Xのアプリの中で開いた人にだけ、案内を出す（さわれば消える）
+if(!fine&&(/Twitter/i.test(navigator.userAgent)||/^(android-app:\/\/com\.twitter|https?:\/\/(t\.co|x\.com|twitter\.com)\b)/.test(document.referrer)))$('#inx').hidden=false;
+$('#inx').onclick=()=>$('#inx').hidden=true;
 $('#keys').hidden=!fine;$('#two').hidden=fine;if(fine)$('#quit').textContent='クリックで終わる';
 
 // ===== 舞台の絵 =====
