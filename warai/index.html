@@ -381,10 +381,13 @@ $('#air').onclick=()=>{audio();document.activeElement?.blur();onAir()};
 // ===== 一時停止とタイトル =====
 let paused=false;
 function pause(on){if(on===paused||on&&!['intro','makura','open','outro'].includes(phase))return;paused=on;$('#pause').hidden=!on;drags.forEach(d=>d.g?.remove());drags.clear();on?ac?.suspend?.():ac?.resume?.();document.activeElement?.blur()}
-function home(){paused=false;ac?.resume?.();++run;waits=[];hush();recOn=false;phase='title';$('#pause').hidden=$('#end').hidden=true;$('#title').hidden=false;temp=TEMP;cold=-9;mirth=0;$('#re').className='';document.activeElement?.blur()}
+function home(){paused=false;ac?.resume?.();++run;waits=[];hush();recOn=false;phase='title';document.body.style.cursor='pointer';$('#pause').hidden=$('#end').hidden=true;$('#title').hidden=false;temp=TEMP;cold=-9;mirth=0;$('#re').className='';document.activeElement?.blur()}
 $('#stop').onclick=()=>pause(true);$('#resume').onclick=()=>pause(false);$('#home1').onclick=$('#home2').onclick=home;
 addEventListener('keydown',e=>{if(e.code!=='Escape'||e.repeat)return;if(phase==='onair')offAir();else pause(!paused)});
-$('#title').onclick=$('#again').onclick=()=>{if(phase!=='title'&&phase!=='end')return;audio();document.activeElement?.blur();play()};
+// 表題では、絵の外の黒い余白も含めて、どこをさわっても始まる
+addEventListener('click',e=>{if(phase==='title'&&!e.target.closest?.('#inx,#pause,#end'))begin()});document.body.style.cursor='pointer';
+$('#again').onclick=()=>begin();
+function begin(){if(phase!=='title'&&phase!=='end')return;document.body.style.cursor='';audio();document.activeElement?.blur();play()};
 // Xのアプリの中で開いた人にだけ、案内を出す（さわれば消える）
 if(!fine&&(/Twitter/i.test(navigator.userAgent)||/^(android-app:\/\/com\.twitter|https?:\/\/(t\.co|x\.com|twitter\.com)\b)/.test(document.referrer)))$('#inx').hidden=false;
 $('#inx').onclick=()=>$('#inx').hidden=true;
